@@ -49,15 +49,6 @@ public class CartScreen extends Screen {
         }
     }
 
-    /** True when a line with this product title is in the cart (scrolling to it if needed). */
-    public boolean contains(String title) {
-        try {
-            return scrollToText(title).isDisplayed();
-        } catch (org.openqa.selenium.NoSuchElementException e) {
-            return false;
-        }
-    }
-
     public BigDecimal total() {
         return money(visible(id("totalPriceTV")).getText());
     }

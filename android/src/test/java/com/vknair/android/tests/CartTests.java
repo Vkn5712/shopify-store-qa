@@ -82,6 +82,14 @@ public class CartTests extends BaseTest {
     }
 
     @Test
+    public void cartIsKeptWhenGoingBackToTheCatalogThroughTheMenu() {
+        ProductScreen product = catalog().open(BACKPACK);
+        product.addToCart();
+        assertThat(product.cartBadge()).isEqualTo(1);
+        assertThat(product.backToCatalog().cartBadge()).as("cart badge on the catalog").isEqualTo(1);
+    }
+
+    @Test
     public void backButtonFromAProductReturnsToTheCatalogAndKeepsTheCart() {
         ProductScreen product = catalog().open(BACKPACK);
         product.addToCart();

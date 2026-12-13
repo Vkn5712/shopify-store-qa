@@ -31,11 +31,39 @@ public class CatalogScreen extends Screen {
      * into view (it arrives from the bottom, with its picture above it on screen) and tap just above it.
      */
     public ProductScreen open(String productName) {
-        org.openqa.selenium.Rectangle title = scrollToText(productName).getRect();
-        int x = title.getX() + title.getWidth() / 2;
-        int y = Math.max(title.getY() - 150, 1);
-        driver.executeScript("mobile: clickGesture", java.util.Map.of("x", x, "y", y));
-        return new ProductScreen();
+        for (int attempt = 0; attempt < 3; attempt++) {
+            org.openqa.selenium.Rectangle title = scrollToText(productName).getRect();
+            WebElement picture = pictureAbove(title);
+            if (picture != null) {
+                picture.click();
+                ProductScreen product = new ProductScreen();
+                if (!product.title().equals(productName)) {
+                    throw new IllegalStateException("opened \"" + product.title() + "\" instead of \"" + productName + "\"");
+                }
+                return product;
+            }
+            // The picture is above the visible area: scroll up a little and look again.
+            driver.executeScript("mobile: scrollGesture", java.util.Map.of(
+                    "left", 100, "top", 600, "width", 800, "height", 800, "direction", "up", "percent", 0.3));
+        }
+        throw new IllegalStateException("could not find the picture of " + productName);
+    }
+
+    /** The product picture in the same column as this title, directly above it, if it is on screen. */
+    private WebElement pictureAbove(org.openqa.selenium.Rectangle title) {
+        int titleCenter = title.getX() + title.getWidth() / 2;
+        WebElement best = null;
+        int bestGap = Integer.MAX_VALUE;
+        for (WebElement picture : all(id("productIV"))) {
+            org.openqa.selenium.Rectangle r = picture.getRect();
+            int gap = title.getY() - (r.getY() + r.getHeight());
+            boolean sameColumn = Math.abs(r.getX() + r.getWidth() / 2 - titleCenter) < r.getWidth() / 2;
+            if (sameColumn && gap >= -5 && gap < bestGap && r.getHeight() > 100) {
+                best = picture;
+                bestGap = gap;
+            }
+        }
+        return best;
     }
 
     /** The number on the cart icon; 0 when the badge is hidden. */

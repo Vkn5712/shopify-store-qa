@@ -42,8 +42,9 @@ jobs:
       - name: Fetch and build the store under test (Hydrogen starter, pinned)
         run: |
           bash scripts/setup-store.sh
-          npm ci --prefix store --no-audit --no-fund
-          npm run build --prefix store
+          cd store
+          npm ci --no-audit --no-fund
+          npm run build
       - name: Install the browser
         run: |
           case "${{ matrix.project }}" in

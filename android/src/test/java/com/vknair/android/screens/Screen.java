@@ -27,7 +27,13 @@ public abstract class Screen {
     }
 
     protected WebElement visible(By locator) {
-        return wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
+        try {
+            return wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
+        } catch (org.openqa.selenium.TimeoutException e) {
+            // A system dialog may have covered the app mid-test; clear it and look once more.
+            Driver.dismissSystemDialogs();
+            return wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
+        }
     }
 
     protected List<WebElement> all(By locator) {

@@ -12,4 +12,8 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 adb devices
+# CI emulators often show "Pixel Launcher isn't responding" while the home screen catches up;
+# the dialog covers the app under test. Turn system error dialogs off (Driver also dismisses any).
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell settings put global anr_show_background 0 || true
 ./gradlew --no-daemon test -PappPath="$PWD/apps/mda.apk"

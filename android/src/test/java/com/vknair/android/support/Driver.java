@@ -3,9 +3,13 @@ package com.vknair.android.support;
 import io.appium.java_client.android.AndroidDriver;
 import io.appium.java_client.android.options.UiAutomator2Options;
 
+import io.appium.java_client.AppiumBy;
+import org.openqa.selenium.WebElement;
+
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -47,6 +51,22 @@ public final class Driver {
         driver.terminateApp(APP_ID);
         driver.executeScript("mobile: clearApp", Map.of("appId", APP_ID));
         driver.activateApp(APP_ID);
+        dismissSystemDialogs();
+    }
+
+    /**
+     * Taps "Wait" on Android's "... isn't responding" dialog if one is showing. On CI emulators the
+     * launcher sometimes stalls during boot and the dialog covers the app under test.
+     */
+    public static void dismissSystemDialogs() {
+        for (int i = 0; i < 3; i++) {
+            List<WebElement> wait = driver.findElements(AppiumBy.id("android:id/aerr_wait"));
+            if (wait.isEmpty()) {
+                return;
+            }
+            System.out.println("Dismissing a system 'not responding' dialog");
+            wait.getFirst().click();
+        }
     }
 
     public static AndroidDriver get() {

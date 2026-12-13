@@ -13,7 +13,8 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }], ["junit", { outputFile: "reports/e2e/junit.xml" }]],
   use: { baseURL: BASE_URL, trace: "retain-on-failure", screenshot: "only-on-failure" },
   webServer: process.env.STORE_URL ? undefined : {
-    command: "npm run preview --prefix store -- --port 3000",
+    // Shopify CLI must run from inside the Hydrogen project.
+    command: "cd store && npm run preview -- --port 3000",
     url: BASE_URL,
     timeout: 240_000,
     reuseExistingServer: !process.env.CI,

@@ -11,5 +11,5 @@ if [[ ! -d store/.git ]]; then
 fi
 git -C store fetch --quiet --depth 1 origin "$STORE_COMMIT"
 git -C store checkout --quiet "$STORE_COMMIT"
-cp -n store/.env.example store/.env || true
+[[ -f store/.env ]] || cp store/.env.example store/.env
 echo "store/ at $(git -C store rev-parse --short HEAD)"

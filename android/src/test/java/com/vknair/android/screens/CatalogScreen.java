@@ -26,8 +26,15 @@ public class CatalogScreen extends Screen {
         return new CatalogScreen();
     }
 
+    /**
+     * Opens a product by tapping its picture. The title text is not tappable, so: scroll the title
+     * into view (it arrives from the bottom, with its picture above it on screen) and tap just above it.
+     */
     public ProductScreen open(String productName) {
-        scrollToText(productName).click();
+        org.openqa.selenium.Rectangle title = scrollToText(productName).getRect();
+        int x = title.getX() + title.getWidth() / 2;
+        int y = Math.max(title.getY() - 150, 1);
+        driver.executeScript("mobile: clickGesture", java.util.Map.of("x", x, "y", y));
         return new ProductScreen();
     }
 

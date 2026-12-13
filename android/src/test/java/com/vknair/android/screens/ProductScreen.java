@@ -6,7 +6,10 @@ public class ProductScreen extends Screen {
 
     // Wait for the title at the top: "Add To Cart" is below the fold on a phone, and Android
     // only reports views that are on screen until the page is scrolled.
+    // The catalog has a "productTV" title too, so first wait for the catalog list to go away.
+    // "Add To Cart" is below the fold on a phone, and Android only reports on-screen views.
     public ProductScreen() {
+        gone(id("productRV"));
         visible(id("productTV"));
         visible(id("priceTV"));
     }

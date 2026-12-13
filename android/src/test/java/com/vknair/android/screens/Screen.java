@@ -36,6 +36,10 @@ public abstract class Screen {
         }
     }
 
+    protected void gone(By locator) {
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(locator));
+    }
+
     protected List<WebElement> all(By locator) {
         return driver.findElements(locator);
     }

@@ -8,7 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { cartDrawer, chooseVariant, variants } from "./storefront";
+import { chooseVariant, lineConfirmed, variants } from "./storefront";
 
 const BASELINE: Record<string, string[]> = JSON.parse(fs.readFileSync(path.join(__dirname, "a11y-baseline.json"), "utf8"));
 
@@ -40,7 +40,7 @@ test("product page", async ({ page }) => {
 test("cart drawer with an item", async ({ page }) => {
   await page.goto("/products/black-sunnies");
   await page.getByRole("button", { name: "Add to cart" }).click();
-  await expect(cartDrawer(page).locator(".cart-line")).toHaveCount(1);
+  await lineConfirmed(page);
   await scan(page, "cart");
 });
 

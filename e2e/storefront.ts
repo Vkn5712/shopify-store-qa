@@ -42,6 +42,20 @@ export async function chooseVariant(page: Page, variant: Variant) {
   }
 }
 
+/** The cart subtotal, or NaN while it still shows "-" (the cart has not been confirmed yet). */
 export async function subtotal(page: Page): Promise<number> {
-  return amountIn(await cartDrawer(page).locator(".cart-subtotal dd").textContent());
+  const text = await cartDrawer(page).locator(".cart-subtotal dd").textContent();
+  return /\d/.test(text ?? "") ? amountIn(text) : NaN;
+}
+
+/**
+ * Hydrogen shows a new cart line straight away (optimistic UI) and disables its buttons until
+ * Shopify confirms it. Navigating away before then loses the add, so wait for the confirmation.
+ */
+export async function lineConfirmed(page: Page, count = 1) {
+  const lines = cartDrawer(page).locator(".cart-line");
+  await expect(lines).toHaveCount(count);
+  for (let i = 0; i < count; i++) {
+    await expect(lines.nth(i).getByRole("button", { name: "Remove" })).toBeEnabled();
+  }
 }

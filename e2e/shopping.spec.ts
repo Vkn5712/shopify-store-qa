@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { amountIn, cartDrawer, cartLink, chooseVariant, priceOnPage, storefront, subtotal, variants } from "./storefront";
+import { amountIn, cartDrawer, cartLink, chooseVariant, lineConfirmed, priceOnPage, storefront, subtotal, variants } from "./storefront";
 
 test.describe("browsing", () => {
   test("home page shows the featured collection and recommended products", async ({ page }) => {
@@ -68,18 +68,20 @@ test.describe("cart", () => {
 
     const drawer = cartDrawer(page);
     await expect(drawer).toBeVisible();
-    await expect(drawer.locator(".cart-line")).toHaveCount(1);
+    await lineConfirmed(page);
     await expect(drawer.getByText("Quantity: 1")).toBeVisible();
     await expect.poll(() => subtotal(page)).toBe(unit);
     await expect(cartLink(page)).toContainText("1");
 
     await drawer.getByRole("button", { name: "Increase quantity" }).click();
     await expect(drawer.getByText("Quantity: 2")).toBeVisible();
+    await lineConfirmed(page);
     await expect.poll(() => subtotal(page)).toBe(2 * unit);
     await expect(drawer.getByRole("button", { name: "Decrease quantity" })).toBeEnabled();
 
     await drawer.getByRole("button", { name: "Decrease quantity" }).click();
     await expect(drawer.getByText("Quantity: 1")).toBeVisible();
+    await lineConfirmed(page);
     await expect(drawer.getByRole("button", { name: "Decrease quantity" })).toBeDisabled();   // cannot go to 0 this way
 
     await drawer.getByRole("button", { name: "Remove" }).click();
@@ -90,7 +92,7 @@ test.describe("cart", () => {
   test("the cart survives a reload and offers checkout", async ({ page }) => {
     await page.goto("/products/black-sunnies");               // single-variant product: no options to pick
     await page.getByRole("button", { name: "Add to cart" }).click();
-    await expect(cartDrawer(page).locator(".cart-line")).toHaveCount(1);
+    await lineConfirmed(page);
 
     await page.goto("/cart");
     await expect(page.locator(".cart-line")).toHaveCount(1);
@@ -103,11 +105,11 @@ test.describe("cart", () => {
     const b = (await variants("beanie")).find((x) => x.availableForSale)!;
     await page.goto("/products/black-sunnies");
     await page.getByRole("button", { name: "Add to cart" }).click();
-    await expect(cartDrawer(page).locator(".cart-line")).toHaveCount(1);
+    await lineConfirmed(page);
     await page.goto("/products/beanie");
     await chooseVariant(page, b);
     await page.getByRole("button", { name: "Add to cart" }).click();
-    await expect(cartDrawer(page).locator(".cart-line")).toHaveCount(2);
+    await lineConfirmed(page, 2);
     await expect.poll(() => subtotal(page)).toBe(Number(a.price.amount) + Number(b.price.amount));
   });
 });

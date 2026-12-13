@@ -40,6 +40,24 @@ public class CartScreen extends Screen {
         return Integer.parseInt(visible(id("itemsTV")).getText().replaceAll("\\D", ""));
     }
 
+    /** True when a line with this product title is in the cart (scrolling to it if needed). */
+    public boolean contains(String title) {
+        try {
+            return scrollToText(title).isDisplayed();
+        } catch (org.openqa.selenium.NoSuchElementException e) {
+            return false;
+        }
+    }
+
+    /** True when a line with this product title is in the cart (scrolling to it if needed). */
+    public boolean contains(String title) {
+        try {
+            return scrollToText(title).isDisplayed();
+        } catch (org.openqa.selenium.NoSuchElementException e) {
+            return false;
+        }
+    }
+
     public BigDecimal total() {
         return money(visible(id("totalPriceTV")).getText());
     }

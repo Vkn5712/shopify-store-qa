@@ -26,12 +26,8 @@ public class CatalogScreen extends Screen {
         return new CatalogScreen();
     }
 
-    /** Taps the product's picture: the title text itself does not open the product. */
     public ProductScreen open(String productName) {
-        scrollToText(productName);
-        driver.findElement(io.appium.java_client.AppiumBy.androidUIAutomator(
-                "new UiSelector().text(\"" + productName + "\").fromParent(new UiSelector().resourceId(\""
-                        + com.vknair.android.support.Driver.APP_ID + ":id/productIV\"))")).click();
+        scrollToText(productName).click();
         return new ProductScreen();
     }
 

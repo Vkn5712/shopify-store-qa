@@ -38,4 +38,4 @@ TC-036,Accessibility,Complete a purchase with TalkBack and with VoiceOver,High,M
 TC-037,Cart,Rapid repeated +/- taps on a slow connection,Medium,Manual (exploratory),charter in TEST_PLAN section 7
 TC-038,Cart,Adding one of a product adds exactly one,Critical,Automated (known defect),android: addingOneBoltTShirtAddsOne (BUG-005)
 TC-039,Cart,Cart survives the app being closed,High,Automated (known defect),android: cartSurvivesTheAppBeingClosedAndReopened (BUG-006)
-TC-040,Navigation,Android Back from a product returns to the catalog,Medium,Automated (known defect),android: backFromAProductReturnsToTheCatalog (BUG-007)
+TC-040,Navigation,Android Back from a product returns to the catalog and keeps the cart,Medium,Automated,android: backButtonFromAProductReturnsToTheCatalogAndKeepsTheCart

@@ -41,7 +41,12 @@ public class ProductScreen extends Screen {
         return this;
     }
 
-    /** Back to the catalog through the app's menu (Android's Back button closes this app: BUG-007). */
+    /** Back to the catalog through the app's menu. */
+    public CatalogScreen backWithAndroidBackButton() {
+        driver.navigate().back();
+        return new CatalogScreen();
+    }
+
     public CatalogScreen backToCatalog() {
         visible(id("menuIV")).click();
         scrollToText("Catalog").click();

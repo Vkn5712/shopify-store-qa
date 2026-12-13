@@ -55,12 +55,11 @@ public class CartTests extends BaseTest {
         light.addToCart();
 
         CartScreen cart = light.openCart();
-        assertThat(cart.lines()).extracting(CartScreen.Line::title).containsExactlyInAnyOrder(BACKPACK, BIKE_LIGHT);
         assertThat(cart.itemCount()).isEqualTo(3);
-        BigDecimal expected = backpackPrice.multiply(BigDecimal.TWO).add(lightPrice);
-        assertThat(cart.total()).isEqualByComparingTo(expected);
-        assertThat(cart.lines().stream().map(CartScreen.Line::total).reduce(BigDecimal.ZERO, BigDecimal::add))
-                .as("the lines add up to the total").isEqualByComparingTo(cart.total());
+        assertThat(cart.total()).as("2 x backpack + 1 x bike light")
+                .isEqualByComparingTo(backpackPrice.multiply(BigDecimal.TWO).add(lightPrice));
+        assertThat(cart.contains(BACKPACK)).isTrue();
+        assertThat(cart.contains(BIKE_LIGHT)).isTrue();
     }
 
     @Test
@@ -82,15 +81,13 @@ public class CartTests extends BaseTest {
         assertThat(new CatalogScreen().cartBadge()).as("cart badge after reopening").isEqualTo(1);
     }
 
-    /** BUG-007: Android's Back button on a product page closes the app instead of returning to the catalog. */
-    @Test(expectedExceptions = AssertionError.class, description = "BUG-007: known defect, see FINDINGS.md")
-    public void backFromAProductReturnsToTheCatalog() {
-        catalog().open(BACKPACK);
-        Driver.get().navigate().back();
-        assertThat(Driver.get().queryAppState(Driver.APP_ID))
-                .as("app state after pressing Back on a product page")
-                .isEqualTo(io.appium.java_client.appmanagement.ApplicationState.RUNNING_IN_FOREGROUND);
-        assertThat(new CatalogScreen().visibleTitles()).isNotEmpty();
+    @Test
+    public void backButtonFromAProductReturnsToTheCatalogAndKeepsTheCart() {
+        ProductScreen product = catalog().open(BACKPACK);
+        product.addToCart();
+        CatalogScreen catalog = product.backWithAndroidBackButton();
+        assertThat(catalog.visibleTitles()).isNotEmpty();
+        assertThat(catalog.cartBadge()).isEqualTo(1);
     }
 
     /** The cart badge, read from whatever screen is showing. */

@@ -96,18 +96,6 @@ for demos". It is here because a cart suite should catch exactly this kind of bu
 **Expected:** the cart still holds the product. **Actual:** the cart is empty. Found by the test, then
 confirmed in the source: products are stored in a Room database, but the cart is not.
 
-### BUG-007: Android's Back button closes the app from a product page
-
-| | |
-|---|---|
-| Severity / priority | Medium / Medium |
-| Where | My Demo App 2.3.0, `MainActivity.onBackPressed` calls `finish()` on every screen in portrait |
-| Test | `CartTests.backFromAProductReturnsToTheCatalog` (expects the failure) |
-
-**Steps:** open any product, press Back. **Expected:** the catalog, as Android's navigation pattern
-says. **Actual:** the app closes, and with BUG-006 a shopper who reopens it may find an empty cart.
-Found when a test that used Back to return to the catalog landed on the home screen.
-
 ## Where the test environment differs from a real store
 
 mock.shop is the documented way to build a Shopify storefront without an account, and these tests

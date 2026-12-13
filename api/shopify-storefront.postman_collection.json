@@ -1,0 +1,1248 @@
+{
+  "info": {
+    "_postman_id": "ed991fed-1b33-55bd-b6bf-877eb707b104",
+    "name": "Shopify Storefront API",
+    "description": "Functional tests of the Shopify Storefront GraphQL API: catalogue rules, search, the cart lifecycle and errors. Runs against mock.shop by default; point baseUrl and storefrontToken at a real store's development environment to run the same checks there.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Catalogue",
+      "item": [
+        {
+          "name": "Shop details",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "const shop = pm.response.json().data.shop;",
+                  "pm.test(\"shop has a name and a currency\", () => {",
+                  "  pm.expect(shop.name).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(shop.paymentSettings.currencyCode).to.match(/^[A-Z]{3}$/);",
+                  "  pm.collectionVariables.set(\"currency\", shop.paymentSettings.currencyCode);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "{ shop { name primaryDomain { url } paymentSettings { currencyCode } } }",
+                "variables": "{}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Products: first page",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "const page = pm.response.json().data.products;",
+                  "pm.test(\"returns exactly the page size, with a next page\", () => {",
+                  "  pm.expect(page.nodes).to.have.lengthOf(10);",
+                  "  pm.expect(page.pageInfo.hasNextPage).to.be.true;",
+                  "});",
+                  "pm.collectionVariables.set(\"page1Handles\", JSON.stringify(page.nodes.map(p => p.handle)));",
+                  "pm.collectionVariables.set(\"page1Cursor\", page.pageInfo.endCursor);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Page($first: Int!) {\n  products(first: $first) {\n    pageInfo { hasNextPage endCursor }\n    nodes { handle title }\n  }\n}",
+                "variables": "{\n  \"first\": 10\n}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Products: second page from the cursor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "const first = JSON.parse(pm.collectionVariables.get(\"page1Handles\"));",
+                  "const second = pm.response.json().data.products.nodes.map(p => p.handle);",
+                  "pm.test(\"the next page continues with different products\", () => {",
+                  "  pm.expect(second).to.not.be.empty;",
+                  "  pm.expect(second.filter(h => first.includes(h)), \"products on both pages\").to.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Page($first: Int!, $after: String) {\n  products(first: $first, after: $after) { nodes { handle } }\n}",
+                "variables": "{\n  \"first\": 10,\n  \"after\": \"{{page1Cursor}}\"\n}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Catalogue rules hold for every product",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "const products = pm.response.json().data.products.nodes;",
+                  "const currency = pm.collectionVariables.get(\"currency\");",
+                  "pm.test(\"handles are unique\", () => {",
+                  "  const handles = products.map(p => p.handle);",
+                  "  pm.expect(new Set(handles).size).to.equal(handles.length);",
+                  "});",
+                  "pm.test(\"every product has at least one variant, priced above zero in the shop currency\", () => {",
+                  "  for (const p of products) {",
+                  "    pm.expect(p.variants.nodes, p.handle).to.not.be.empty;",
+                  "    for (const v of p.variants.nodes) {",
+                  "      pm.expect(Number(v.price.amount), p.handle).to.be.above(0);",
+                  "      pm.expect(v.price.currencyCode, p.handle).to.equal(currency);",
+                  "    }",
+                  "  }",
+                  "});",
+                  "pm.test(\"a product is for sale exactly when at least one of its variants is\", () => {",
+                  "  for (const p of products) {",
+                  "    pm.expect(p.availableForSale, p.handle).to.equal(p.variants.nodes.some(v => v.availableForSale));",
+                  "  }",
+                  "});",
+                  "// Not a pass/fail rule: prices far from the median are worth a human look (typo or real?).",
+                  "const prices = products.map(p => Number(p.variants.nodes[0].price.amount)).sort((a, b) => a - b);",
+                  "const median = prices[Math.floor(prices.length / 2)];",
+                  "const outliers = products.filter(p => Number(p.variants.nodes[0].price.amount) > 5 * median);",
+                  "console.log(`price outliers (> 5x median ${median}): ${outliers.map(p => p.handle + \" \" + p.variants.nodes[0].price.amount).join(\", \") || \"none\"}`);",
+                  "pm.collectionVariables.set(\"productCount\", products.length);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "{\n  products(first: 100) {\n    nodes {\n      handle title availableForSale\n      variants(first: 100) { nodes { id availableForSale price { amount currencyCode } } }\n    }\n  }\n}",
+                "variables": "{}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Product with variant prices: sweatpants",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "const p = pm.response.json().data.product;",
+                  "const available = p.variants.nodes.filter(v => v.availableForSale);",
+                  "pm.test(\"price depends on the variant\", () => {",
+                  "  const prices = new Set(p.variants.nodes.map(v => v.price.amount));",
+                  "  pm.expect(prices.size).to.be.above(1);",
+                  "});",
+                  "pm.test(\"every variant has one value for each option\", () => {",
+                  "  const optionNames = p.options.map(o => o.name).sort();",
+                  "  for (const v of p.variants.nodes) pm.expect(v.selectedOptions.map(o => o.name).sort()).to.eql(optionNames);",
+                  "});",
+                  "const pricey = available.sort((a, b) => Number(b.price.amount) - Number(a.price.amount))[0];",
+                  "pm.collectionVariables.set(\"variantA\", pricey.id);",
+                  "pm.collectionVariables.set(\"variantAPrice\", pricey.price.amount);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Product($handle: String!) {\n  product(handle: $handle) {\n    title availableForSale\n    options { name optionValues { name } }\n    variants(first: 50) { nodes { id title availableForSale price { amount } selectedOptions { name value } } }\n  }\n}",
+                "variables": "{\n  \"handle\": \"sweatpants\"\n}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Second product for the cart: workout shirt",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "const v = pm.response.json().data.product.variants.nodes.find(v => v.availableForSale);",
+                  "pm.test(\"has a variant for sale\", () => pm.expect(v).to.exist);",
+                  "pm.collectionVariables.set(\"variantB\", v.id);",
+                  "pm.collectionVariables.set(\"variantBPrice\", v.price.amount);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Product($handle: String!) {\n  product(handle: $handle) { variants(first: 50) { nodes { id availableForSale price { amount } } } }\n}",
+                "variables": "{\n  \"handle\": \"workout-shirt\"\n}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Sold-out product: leggings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "const p = pm.response.json().data.product;",
+                  "pm.test(\"the product and every variant are sold out\", () => {",
+                  "  pm.expect(p.availableForSale).to.be.false;",
+                  "  pm.expect(p.variants.nodes.every(v => !v.availableForSale)).to.be.true;",
+                  "});",
+                  "pm.collectionVariables.set(\"soldOutVariant\", p.variants.nodes[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Product($handle: String!) {\n  product(handle: $handle) { availableForSale variants(first: 50) { nodes { id availableForSale } } }\n}",
+                "variables": "{\n  \"handle\": \"leggings\"\n}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Unknown product handle",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "pm.test(\"is null, not an error\", () => pm.expect(pm.response.json().data.product).to.be.null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Product($handle: String!) { product(handle: $handle) { title } }",
+                "variables": "{\n  \"handle\": \"no-such-product-xyz\"\n}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Collections",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "const cols = pm.response.json().data.collections.nodes;",
+                  "pm.test(\"has collections, and none is empty\", () => {",
+                  "  pm.expect(cols).to.not.be.empty;",
+                  "  for (const c of cols) pm.expect(c.products.nodes, c.handle).to.not.be.empty;",
+                  "});",
+                  "pm.test(\"a featured collection exists for the home page\", () => pm.expect(cols.map(c => c.handle)).to.include(\"featured\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "{ collections(first: 50) { nodes { handle title products(first: 100) { nodes { handle } } } } }",
+                "variables": "{}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Search: relevant results",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "const s = pm.response.json().data.search;",
+                  "pm.test(\"finds products, and every one matches the query\", () => {",
+                  "  pm.expect(s.totalCount).to.be.above(0);",
+                  "  pm.expect(s.nodes).to.have.lengthOf(s.totalCount);",
+                  "  for (const n of s.nodes) pm.expect(n.title.toLowerCase()).to.include(\"hoodie\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Search($q: String!) {\n  search(query: $q, first: 20, types: PRODUCT) { totalCount nodes { ... on Product { title } } }\n}",
+                "variables": "{\n  \"q\": \"hoodie\"\n}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Search: no results",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "pm.test(\"an empty result, not an error\", () => pm.expect(pm.response.json().data.search.totalCount).to.equal(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Search($q: String!) { search(query: $q, first: 20, types: PRODUCT) { totalCount nodes { ... on Product { title } } } }",
+                "variables": "{\n  \"q\": \"zzqqxxnotaproduct\"\n}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cart",
+      "item": [
+        {
+          "name": "Create a cart with 2 x sweatpants",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "const res = pm.response.json().data;",
+                  "const op = res[Object.keys(res)[0]];",
+                  "pm.test(\"no user errors\", () => pm.expect(op.userErrors, JSON.stringify(op.userErrors)).to.be.empty);",
+                  "const cart = op.cart;",
+                  "const money = s => Math.round(Number(s) * 100);",
+                  "",
+                  "pm.test(\"quantity and subtotal: 2 x unit price\", () => {",
+                  "  pm.expect(cart.totalQuantity).to.equal(2);",
+                  "  pm.expect(money(cart.cost.subtotalAmount.amount)).to.equal(2 * money(pm.collectionVariables.get(\"variantAPrice\")));",
+                  "  pm.expect(cart.cost.subtotalAmount.currencyCode).to.equal(pm.collectionVariables.get(\"currency\"));",
+                  "});",
+                  "pm.test(\"has an https checkout URL\", () => pm.expect(cart.checkoutUrl).to.match(/^https:\\/\\//));",
+                  "pm.collectionVariables.set(\"cartId\", cart.id);",
+                  "pm.collectionVariables.set(\"lineA\", cart.lines.nodes[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Create($lines: [CartLineInput!]!) {\n  cartCreate(input: { lines: $lines }) {\n    cart { id totalQuantity checkoutUrl cost { subtotalAmount { amount currencyCode } } lines(first: 10) { nodes { id quantity merchandise { ... on ProductVariant { id price { amount } product { handle } } } cost { totalAmount { amount } } } } discountCodes { code applicable } }\n    userErrors { field message code }\n  }\n}",
+                "variables": "{\n  \"lines\": [\n    {\n      \"merchandiseId\": \"{{variantA}}\",\n      \"quantity\": 2\n    }\n  ]\n}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Add a workout shirt",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "const res = pm.response.json().data;",
+                  "const op = res[Object.keys(res)[0]];",
+                  "pm.test(\"no user errors\", () => pm.expect(op.userErrors, JSON.stringify(op.userErrors)).to.be.empty);",
+                  "const cart = op.cart;",
+                  "const money = s => Math.round(Number(s) * 100);",
+                  "",
+                  "pm.test(\"two lines, three items, subtotal is the sum of the lines\", () => {",
+                  "  pm.expect(cart.lines.nodes).to.have.lengthOf(2);",
+                  "  pm.expect(cart.totalQuantity).to.equal(3);",
+                  "  const sum = cart.lines.nodes.reduce((s, l) => s + money(l.cost.totalAmount.amount), 0);",
+                  "  pm.expect(money(cart.cost.subtotalAmount.amount)).to.equal(sum);",
+                  "  pm.expect(sum).to.equal(2 * money(pm.collectionVariables.get(\"variantAPrice\")) + money(pm.collectionVariables.get(\"variantBPrice\")));",
+                  "});",
+                  "pm.collectionVariables.set(\"lineB\", cart.lines.nodes.find(l => l.id !== pm.collectionVariables.get(\"lineA\")).id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Add($cartId: ID!, $lines: [CartLineInput!]!) {\n  cartLinesAdd(cartId: $cartId, lines: $lines) { cart { id totalQuantity checkoutUrl cost { subtotalAmount { amount currencyCode } } lines(first: 10) { nodes { id quantity merchandise { ... on ProductVariant { id price { amount } product { handle } } } cost { totalAmount { amount } } } } discountCodes { code applicable } } userErrors { field message code } }\n}",
+                "variables": "{\n  \"cartId\": \"{{cartId}}\",\n  \"lines\": [\n    {\n      \"merchandiseId\": \"{{variantB}}\",\n      \"quantity\": 1\n    }\n  ]\n}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Change sweatpants to 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "const res = pm.response.json().data;",
+                  "const op = res[Object.keys(res)[0]];",
+                  "pm.test(\"no user errors\", () => pm.expect(op.userErrors, JSON.stringify(op.userErrors)).to.be.empty);",
+                  "const cart = op.cart;",
+                  "const money = s => Math.round(Number(s) * 100);",
+                  "",
+                  "pm.test(\"totals are recalculated\", () => {",
+                  "  pm.expect(cart.totalQuantity).to.equal(2);",
+                  "  pm.expect(money(cart.cost.subtotalAmount.amount)).to.equal(money(pm.collectionVariables.get(\"variantAPrice\")) + money(pm.collectionVariables.get(\"variantBPrice\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Update($cartId: ID!, $lines: [CartLineUpdateInput!]!) {\n  cartLinesUpdate(cartId: $cartId, lines: $lines) { cart { id totalQuantity checkoutUrl cost { subtotalAmount { amount currencyCode } } lines(first: 10) { nodes { id quantity merchandise { ... on ProductVariant { id price { amount } product { handle } } } cost { totalAmount { amount } } } } discountCodes { code applicable } } userErrors { field message code } }\n}",
+                "variables": "{\n  \"cartId\": \"{{cartId}}\",\n  \"lines\": [\n    {\n      \"id\": \"{{lineA}}\",\n      \"quantity\": 1\n    }\n  ]\n}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Read the cart back",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "const cart = pm.response.json().data.cart;",
+                  "pm.test(\"the cart persists with its two lines\", () => {",
+                  "  pm.expect(cart.totalQuantity).to.equal(2);",
+                  "  pm.expect(cart.lines.nodes).to.have.lengthOf(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query Cart($cartId: ID!) { cart(id: $cartId) { id totalQuantity checkoutUrl cost { subtotalAmount { amount currencyCode } } lines(first: 10) { nodes { id quantity merchandise { ... on ProductVariant { id price { amount } product { handle } } } cost { totalAmount { amount } } } } discountCodes { code applicable } } }",
+                "variables": "{\n  \"cartId\": \"{{cartId}}\"\n}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Negative quantity is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "const op = pm.response.json().data.cartLinesUpdate;",
+                  "pm.test(\"user error on the quantity field, cart unchanged\", () => {",
+                  "  pm.expect(op.userErrors).to.have.lengthOf(1);",
+                  "  pm.expect(op.userErrors[0].field).to.eql([\"lines\", \"0\", \"quantity\"]);",
+                  "  pm.expect(op.cart.totalQuantity).to.equal(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Update($cartId: ID!, $lines: [CartLineUpdateInput!]!) {\n  cartLinesUpdate(cartId: $cartId, lines: $lines) { cart { totalQuantity } userErrors { field message code } }\n}",
+                "variables": "{\n  \"cartId\": \"{{cartId}}\",\n  \"lines\": [\n    {\n      \"id\": \"{{lineA}}\",\n      \"quantity\": -1\n    }\n  ]\n}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Unknown discount code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "const cart = pm.response.json().data.cartDiscountCodesUpdate.cart;",
+                  "pm.test(\"is kept but marked not applicable, and the price does not change\", () => {",
+                  "  pm.expect(cart.discountCodes).to.eql([{ code: \"NOTAREALCODE\", applicable: false }]);",
+                  "  pm.expect(Math.round(Number(cart.cost.subtotalAmount.amount) * 100)).to.equal(",
+                  "    Math.round(Number(pm.collectionVariables.get(\"variantAPrice\")) * 100) + Math.round(Number(pm.collectionVariables.get(\"variantBPrice\")) * 100));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Discount($cartId: ID!, $codes: [String!]) {\n  cartDiscountCodesUpdate(cartId: $cartId, discountCodes: $codes) { cart { discountCodes { code applicable } cost { subtotalAmount { amount } } } userErrors { message } }\n}",
+                "variables": "{\n  \"cartId\": \"{{cartId}}\",\n  \"codes\": [\n    \"NOTAREALCODE\"\n  ]\n}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Remove every line",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "const res = pm.response.json().data;",
+                  "const op = res[Object.keys(res)[0]];",
+                  "pm.test(\"no user errors\", () => pm.expect(op.userErrors, JSON.stringify(op.userErrors)).to.be.empty);",
+                  "const cart = op.cart;",
+                  "const money = s => Math.round(Number(s) * 100);",
+                  "",
+                  "pm.test(\"the cart is empty\", () => {",
+                  "  pm.expect(cart.totalQuantity).to.equal(0);",
+                  "  pm.expect(cart.lines.nodes).to.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Remove($cartId: ID!, $lineIds: [ID!]!) {\n  cartLinesRemove(cartId: $cartId, lineIds: $lineIds) { cart { id totalQuantity checkoutUrl cost { subtotalAmount { amount currencyCode } } lines(first: 10) { nodes { id quantity merchandise { ... on ProductVariant { id price { amount } product { handle } } } cost { totalAmount { amount } } } } discountCodes { code applicable } } userErrors { field message code } }\n}",
+                "variables": "{\n  \"cartId\": \"{{cartId}}\",\n  \"lineIds\": [\n    \"{{lineA}}\",\n    \"{{lineB}}\"\n  ]\n}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Errors",
+      "item": [
+        {
+          "name": "Malformed query",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"GraphQL error with a location, no data\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.errors).to.be.an(\"array\").that.is.not.empty;",
+                  "  pm.expect(body.errors[0].locations).to.be.an(\"array\");",
+                  "  pm.expect(body.data).to.be.undefined;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "{ products(first: 2) { nodes { title }",
+                "variables": "{}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Unknown field",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"names the field that does not exist\", () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.errors).to.be.an(\"array\").that.is.not.empty;",
+                  "  pm.expect(JSON.stringify(body.errors)).to.include(\"notAField\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "{ shop { name notAField } }",
+                "variables": "{}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Known gaps in mock.shop",
+      "item": [
+        {
+          "name": "KNOWN GAP: sold-out variant is accepted into a cart",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "const op = pm.response.json().data.cartCreate;",
+                  "pm.test(\"mock.shop: accepted with no error or warning (a real store rejects it)\", () => {",
+                  "  pm.expect(op.userErrors).to.be.empty;",
+                  "  pm.expect(op.warnings).to.be.empty;",
+                  "  pm.expect(op.cart.totalQuantity).to.equal(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "Characterisation test: records how mock.shop behaves where it differs from a real Shopify store. If mock.shop changes, this fails so the difference gets looked at again. See FINDINGS.md.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Create($lines: [CartLineInput!]!) {\n  cartCreate(input: { lines: $lines }) { cart { totalQuantity } userErrors { message code } warnings { code message } }\n}",
+                "variables": "{\n  \"lines\": [\n    {\n      \"merchandiseId\": \"{{soldOutVariant}}\",\n      \"quantity\": 1\n    }\n  ]\n}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "KNOWN GAP: a variant id that does not exist is accepted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "const op = pm.response.json().data.cartCreate;",
+                  "pm.test(\"mock.shop: cart created with a line for a missing variant (a real store returns a user error)\", () => {",
+                  "  pm.expect(op.userErrors).to.be.empty;",
+                  "  pm.expect(op.cart.totalQuantity).to.equal(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "Characterisation test: records how mock.shop behaves where it differs from a real Shopify store. If mock.shop changes, this fails so the difference gets looked at again. See FINDINGS.md.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Create($lines: [CartLineInput!]!) {\n  cartCreate(input: { lines: $lines }) { cart { totalQuantity } userErrors { message code } }\n}",
+                "variables": "{\n  \"lines\": [\n    {\n      \"merchandiseId\": \"gid://shopify/ProductVariant/1\",\n      \"quantity\": 1\n    }\n  ]\n}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "KNOWN GAP: page size above 250 is accepted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 and no GraphQL errors\", () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().errors, JSON.stringify(pm.response.json().errors)).to.be.undefined;",
+                  "});",
+                  "pm.test(\"answers within the response-time budget\", () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(Number(pm.environment.get(\"maxResponseMs\") || 3000));",
+                  "});",
+                  "",
+                  "pm.test(\"mock.shop: returns the whole catalogue (the real API caps first at 250 and errors)\", () => {",
+                  "  pm.expect(pm.response.json().data.products.nodes.length).to.equal(Number(pm.collectionVariables.get(\"productCount\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "Characterisation test: records how mock.shop behaves where it differs from a real Shopify store. If mock.shop changes, this fails so the difference gets looked at again. See FINDINGS.md.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Storefront-Access-Token",
+                "value": "{{storefrontToken}}",
+                "disabled": false
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "{ products(first: 300) { nodes { handle } } }",
+                "variables": "{}"
+              }
+            },
+            "url": "{{baseUrl}}"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "currency",
+      "value": ""
+    },
+    {
+      "key": "page1Handles",
+      "value": ""
+    },
+    {
+      "key": "page1Cursor",
+      "value": ""
+    },
+    {
+      "key": "variantA",
+      "value": ""
+    },
+    {
+      "key": "variantAPrice",
+      "value": ""
+    },
+    {
+      "key": "variantB",
+      "value": ""
+    },
+    {
+      "key": "variantBPrice",
+      "value": ""
+    },
+    {
+      "key": "soldOutVariant",
+      "value": ""
+    },
+    {
+      "key": "cartId",
+      "value": ""
+    },
+    {
+      "key": "lineA",
+      "value": ""
+    },
+    {
+      "key": "lineB",
+      "value": ""
+    },
+    {
+      "key": "productCount",
+      "value": ""
+    }
+  ]
+}

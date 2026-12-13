@@ -1,0 +1,38 @@
+id,area,title,priority,type,covered_by
+TC-001,Catalogue,Every product has at least one variant priced above zero in the shop currency,High,Automated,api: Catalogue rules hold for every product
+TC-002,Catalogue,A product is for sale exactly when one of its variants is,High,Automated,api: Catalogue rules hold for every product
+TC-003,Catalogue,Product handles are unique,Medium,Automated,api: Catalogue rules hold for every product
+TC-004,Catalogue,Pagination continues with different products,Medium,Automated,api: Products second page from the cursor
+TC-005,Catalogue,Unknown product handle shows a 404 page,Medium,Automated,api: Unknown product handle; e2e: an unknown product is a 404 page
+TC-006,Catalogue,Collection page lists all its products and links to them,Medium,Automated,e2e: a collection lists its products
+TC-007,Catalogue,Home page shows the featured collection and recommendations,Medium,Automated,e2e: home page
+TC-008,Search,Search returns every matching product and only matching products,Medium,Automated,api: Search relevant results; e2e: search finds every matching product
+TC-009,Search,Search with no matches says so without an error,Low,Automated,api: Search no results
+TC-010,Product,Choosing options updates the URL and the price,High,Automated,e2e: choosing a variant updates the URL and the price
+TC-011,Product,Every variant has one value for each option,Medium,Automated,api: Product with variant prices
+TC-012,Product,Sold-out product cannot be added to the cart,High,Automated,e2e: a sold-out product cannot be added; api: Sold-out product
+TC-013,Cart,Adding a product opens the cart with the right line and subtotal,Critical,Automated,e2e: add change quantity remove
+TC-014,Cart,Quantity + and - recalculate the subtotal,Critical,Automated,api: Change sweatpants to 1; e2e: add change quantity remove; android: cartTotalsAddUp
+TC-015,Cart,Quantity cannot go below 1 with the - button,Medium,Automated,e2e: add change quantity remove; android: quantityCannotGoBelowOne
+TC-016,Cart,Two products give two lines and the subtotal is their sum,Critical,Automated,api: Add a workout shirt; e2e: two different products; android: cartTotalsAddUp
+TC-017,Cart,Removing every line empties the cart and resets the badge,High,Automated,api: Remove every line; e2e: add change quantity remove; android: removingEveryLineEmptiesTheCart
+TC-018,Cart,Cart survives a page reload / app restart,High,Automated,e2e: the cart survives a reload; android: cartSurvivesTheAppBeingClosedAndReopened
+TC-019,Cart,Negative quantity is refused with a field-level error,Medium,Automated,api: Negative quantity is refused
+TC-020,Cart,Unknown discount code is kept but not applied and the price does not change,Medium,Automated,api: Unknown discount code
+TC-021,Checkout,Cart offers an https checkout link,Critical,Automated,api: Create a cart; e2e: the cart survives a reload and offers checkout
+TC-022,Checkout,Checkout asks to sign in then completes with valid details,Critical,Automated,android: checkoutAsksForSignInThenCompletes
+TC-023,Checkout,Empty shipping form shows every required-field error,High,Automated,android: emptyShippingFormShowsEveryRequiredField
+TC-024,Account,Username is required on sign-in,Medium,Automated,android: usernameIsRequired
+TC-025,Account,Locked-out user is told why,Medium,Automated,android: lockedOutUserIsToldWhy
+TC-026,Catalogue,Sort by price and by name both ways,Medium,Automated,android: sortsByPriceBothWays; sortsByNameBothWays
+TC-027,Mobile,Phone menu opens the navigation,High,Automated,e2e: the menu button opens the navigation (mobile profiles)
+TC-028,Accessibility,No new WCAG 2.1 AA violations on home/collection/product/cart/search,High,Automated,e2e: a11y.spec.ts scans
+TC-029,Accessibility,Selected size and colour are announced to screen readers,High,Automated (known defect),e2e: BUG-001
+TC-030,Accessibility,Phone menu button has a meaningful name,Medium,Automated (known defect),e2e: BUG-002
+TC-031,API,Malformed GraphQL returns an error with a location,Low,Automated,api: Malformed query
+TC-032,Performance,Shopper journey p95 within 2.5 s and errors under 1%,High,Automated,perf: storefront-journey.jmx
+TC-033,Checkout,Pay with a real test card on the payment gateway,Critical,Manual,needs a Shopify development store (TEST_PLAN section 8)
+TC-034,Checkout,Shipping rates and taxes for an Indian address,High,Manual,needs a real store
+TC-035,Checkout,Order confirmation email arrives with the right items,High,Manual,needs a real store
+TC-036,Accessibility,Complete a purchase with TalkBack and with VoiceOver,High,Manual (exploratory),charter in TEST_PLAN section 7
+TC-037,Cart,Rapid repeated +/- taps on a slow connection,Medium,Manual (exploratory),charter in TEST_PLAN section 7

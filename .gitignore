@@ -1,0 +1,9 @@
+store/
+node_modules/
+reports/
+test-results/
+playwright-report/
+*.jtl
+android/build/
+android/.gradle/
+android/apps/

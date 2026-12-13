@@ -72,19 +72,49 @@ has a labelled Close button), or give it `aria-label="Close cart"`.
 `role="group"` replaces the definition list's own role, so the `Subtotal` term and its amount are no
 longer read as a pair. **Fix:** remove `role="group"`.
 
-### BUG-005: One Bolt T-Shirt goes into the cart as ten (Android app)
+### BUG-005: Opening the second product crashes the app (Android)
 
 | | |
 |---|---|
-| Severity / priority | High / High (wrong quantity and price at checkout) |
-| Where | Sauce Labs My Demo App 2.3.0, product page, "Sauce Labs Bolt T-Shirt" |
-| Test | `CartTests.addingOneBoltTShirtAddsOne` (expects the failure until fixed) |
+| Severity / priority | Critical / High |
+| Where | Sauce Labs My Demo App 2.3.0, catalog: "Sauce Labs Backpack (green)" |
+| Test | `CartTests.openingTheGreenBackpackShowsItsPage` (expects the failure until fixed) |
+| Evidence | device log: `java.lang.NullPointerException: Attempt to invoke virtual method 'int java.lang.Integer.intValue()' on a null object reference` |
 
-**Steps:** open the Bolt T-Shirt, leave quantity at 1, tap Add To Cart. **Expected:** cart badge 1.
-**Actual:** 10. This one is planted on purpose: the app's source says "Intentionally introduced bug
-for demos". It is here because a cart suite should catch exactly this kind of bug, and this one does.
+**Steps:** open the app, tap the second product in the catalog. **Expected:** its product page.
+**Actual:** the app crashes. The catalog maps each position through an array whose second entry is
+`null`; the app's source says this one is "an intentionally introduced bug for demos".
 
-### BUG-006: Closing the app empties the cart (Android app)
+### BUG-006: Opening any product after the sixth crashes the app (Android)
+
+| | |
+|---|---|
+| Severity / priority | Critical / Highest (most of the catalog cannot be bought) |
+| Where | My Demo App 2.3.0, `ProductCatalogFragment.java:156` |
+| Test | `CartTests.openingTheBikeLightShowsItsPage` (expects the failure) |
+| Evidence | device log: `java.lang.ArrayIndexOutOfBoundsException: length=6; index=6` (index 7 for the next product) |
+
+**Steps:** tap "Sauce Labs Bike Light", or any product from the seventh on. **Expected:** its product
+page. **Actual:** the app crashes. The same six-entry array is indexed with the catalog position,
+so every position from 6 up is out of range. Found by the tests first (the app vanished to the
+Android home screen), then read in the device log the job now saves on every run.
+
+### BUG-007: The cart badge is wrong after Android's Back button (Android)
+
+| | |
+|---|---|
+| Severity / priority | Medium / Medium |
+| Where | My Demo App 2.3.0, catalog header after returning from a product page |
+| Tests | `CartTests.cartBadgeIsRightAfterAndroidBack` (expects the failure) and `cartStillHasTheProductAfterAndroidBack` (passes) |
+
+**Steps:** open the black backpack, Add To Cart, press Android's Back button. **Expected:** the catalog
+with a cart badge of 1. **Actual:** no badge, although opening the cart shows the backpack is still
+in it. A product page opens as a new copy of the main screen on top of the catalog
+(`ST.startMainActivity`), so Back returns to the old catalog screen, whose badge was never
+refreshed. Returning through the app's own menu shows the right badge
+(`cartIsKeptWhenGoingBackToTheCatalogThroughTheMenu`).
+
+### BUG-008: Closing the app empties the cart (Android)
 
 | | |
 |---|---|
@@ -92,9 +122,12 @@ for demos". It is here because a cart suite should catch exactly this kind of bu
 | Where | My Demo App 2.3.0: the cart is a static in-memory list (`ST.cartItemList`) |
 | Test | `CartTests.cartSurvivesTheAppBeingClosedAndReopened` (expects the failure) |
 
-**Steps:** add a product; force-close the app (or let Android reclaim it); open it again.
-**Expected:** the cart still holds the product. **Actual:** the cart is empty. Found by the test, then
-confirmed in the source: products are stored in a Room database, but the cart is not.
+**Steps:** add a product; force-close the app; open it again. **Expected:** the cart still holds the
+product. **Actual:** the cart is empty. Products are kept in a database; the cart is not.
+
+**A note on the demo app:** it is built for test practice and its source plants some bugs on purpose.
+BUG-005 is one of them. BUG-006 to BUG-008 are not marked as deliberate in the source; either way,
+each was found by a test and is reproduced on every CI run.
 
 ## Where the test environment differs from a real store
 

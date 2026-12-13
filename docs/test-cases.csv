@@ -36,6 +36,8 @@ TC-034,Checkout,Shipping rates and taxes for an Indian address,High,Manual,needs
 TC-035,Checkout,Order confirmation email arrives with the right items,High,Manual,needs a real store
 TC-036,Accessibility,Complete a purchase with TalkBack and with VoiceOver,High,Manual (exploratory),charter in TEST_PLAN section 7
 TC-037,Cart,Rapid repeated +/- taps on a slow connection,Medium,Manual (exploratory),charter in TEST_PLAN section 7
-TC-038,Cart,Adding one of a product adds exactly one,Critical,Automated (known defect),android: addingOneBoltTShirtAddsOne (BUG-005)
-TC-039,Cart,Cart survives the app being closed,High,Automated (known defect),android: cartSurvivesTheAppBeingClosedAndReopened (BUG-006)
-TC-040,Navigation,Android Back from a product returns to the catalog and keeps the cart,Medium,Automated,android: backButtonFromAProductReturnsToTheCatalogAndKeepsTheCart
+TC-038,Catalog,Every product in the catalog opens its page,Critical,Automated (known defect),android: openingTheGreenBackpackShowsItsPage (BUG-005); openingTheBikeLightShowsItsPage (BUG-006)
+TC-039,Navigation,Android Back from a product returns to the catalog with the cart intact,Medium,Automated,android: cartStillHasTheProductAfterAndroidBack
+TC-040,Navigation,Cart badge is right after Android Back,Medium,Automated (known defect),android: cartBadgeIsRightAfterAndroidBack (BUG-007)
+TC-041,Cart,Cart survives the app being closed,High,Automated (known defect),android: cartSurvivesTheAppBeingClosedAndReopened (BUG-008)
+TC-042,Navigation,Cart badge is right after returning through the app menu,Medium,Automated,android: cartIsKeptWhenGoingBackToTheCatalogThroughTheMenu

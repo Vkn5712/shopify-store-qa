@@ -80,7 +80,9 @@ jobs:
           mkdir -p reports/perf
           jmeter -n -t perf/storefront-journey.jmx -l reports/perf/results.jtl -e -o reports/perf/dashboard -j reports/perf/jmeter.log
       - name: Check against the service levels
-        run: python3 perf/check_results.py reports/perf/results.jtl --p95-ms 2500 --max-error-pct 1 | tee -a "$GITHUB_STEP_SUMMARY"
+        # `shell: bash` turns on pipefail, so a failed check is not hidden by tee
+        shell: bash
+        run: python3 perf/check_results.py reports/perf/results.jtl --p95-ms 2500 --journey-p95-ms 5000 --max-error-pct 1 | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: performance-report, path: reports/perf}

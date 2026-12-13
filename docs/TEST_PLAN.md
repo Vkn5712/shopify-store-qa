@@ -29,7 +29,7 @@ cart, checkout hand-off, mobile layouts and accessibility.
 | R2 | Variant price or availability not updated when options change | Wrong price charged, oversold stock | Medium | UI variant test, API catalogue rules |
 | R3 | Sold-out items can be bought | Oversold stock, cancellations | Medium | UI sold-out test; API gap noted (FINDINGS GAP-01) |
 | R4 | Checkout unreachable (no or broken checkout URL) | Zero conversion | Low | API https checkout URL, UI checkout link |
-| R5 | Broken on phones (most Shopify traffic) | Lost mobile sales | Medium (found) | Mobile viewports, Android app suite, BUG-005, BUG-006 |
+| R5 | Broken on phones (most Shopify traffic) | Lost mobile sales | Medium (found) | Mobile viewports, Android app suite, BUG-005..008 |
 | R6 | Screen-reader and keyboard users blocked | Lost customers, legal exposure | High (found) | axe scans, BUG-001..004 |
 | R7 | Search misses products or returns junk | Lost discovery | Low | API and UI search tests |
 | R8 | Slow responses at peak (sales, launches) | Abandoned carts | Medium | JMeter baseline; real load test on the merchant's store |
@@ -62,7 +62,7 @@ cart, checkout hand-off, mobile layouts and accessibility.
 
 The default target is a shared public service, so the JMeter plan runs as a **baseline**: 2 users,
 30 requests a minute, one shopper journey (browse, search, product, add to cart, view cart), with
-p95 at most 2.5 s and at most 1% errors per request type. The same plan takes `-Jhost`, `-Jthreads`
+p95 at most 2.5 s and at most 1% errors per request type, and p95 at most 5 s for the whole five-request journey. The same plan takes `-Jhost`, `-Jthreads`
 and `-Jthroughput` for a real load test against a merchant's own staging store, which is where
 peak-sale load belongs.
 

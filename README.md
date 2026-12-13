@@ -15,9 +15,35 @@ the defects found written up as bug reports.
 | Accessibility | home, collection, product, cart, search (WCAG 2.1 AA) | axe-core + targeted checks | [e2e/a11y.spec.ts](e2e/a11y.spec.ts) |
 | Mobile app | Android shopping app on an Android 14 emulator | **Appium** (Java, TestNG) | [android/](android) |
 | Performance | shopper journey: browse, search, product, add to cart, view cart | **JMeter** | [perf/](perf) |
-| Findings | 6 defects, 3 environment gaps, observations | | [FINDINGS.md](FINDINGS.md) |
+| Findings | 8 defects, 3 environment gaps, observations | | [FINDINGS.md](FINDINGS.md) |
 
-RESULTS_TABLE
+## Results (CI run of 13 Dec 2026, all jobs green)
+
+| Suite | Result |
+|---|---|
+| Postman / Newman | 23 requests, 74 assertions, 0 failed |
+| Playwright: Chrome, Firefox, Safari (WebKit) | 9 passed, 1 skipped each (the phone-menu test only runs on phone viewports) |
+| Playwright: Android phone (Pixel 7), iPhone 15 | 10 passed each |
+| Playwright: accessibility | 7 passed (5 axe scans checked against a baseline, 2 known defects marked `test.fail`) |
+| Appium on an Android 14 emulator | 18 passed: 14 checks plus 4 known defects that failed as expected |
+| JMeter, 2 users, 60 requests | 0 errors; every request's p95 under 2.5 s; the five-request journey's p95 2.6 s, under its 5 s limit |
+
+JMeter response times from that run (12 samples per request, so p95 is the slowest sample):
+
+| Request | Median ms | p95 ms |
+|---|---|---|
+| 01 Browse: product list | 109 | 1794 |
+| 02 Search | 92 | 158 |
+| 03 Product page | 92 | 173 |
+| 04 Add to cart (create cart) | 110 | 124 |
+| 05 View cart | 87 | 2257 |
+| Whole journey | 570 | 2638 |
+
+Medians stay near 100 ms; the large p95 values are single slow responses from a shared public API.
+Each request has to stay under 2.5 s at p95, and the whole journey under 5 s. This is a
+response-time baseline at low load, not a load test: mock.shop is a shared Shopify service, and
+the plan's 30 requests a minute is set to stay polite to it. Point the same plan at your own store
+with `-Jhost=... -Jthreads=...` for real load.
 
 ## Defects found
 
@@ -27,8 +53,10 @@ RESULTS_TABLE
 | BUG-002 | Storefront, header on phones | Medium | The menu button's accessible name is "☰" |
 | BUG-003 | Storefront, cart drawer | Medium | A button with no name (axe: critical) |
 | BUG-004 | Storefront, cart drawer | Low | `role="group"` on the subtotal breaks its list semantics |
-| BUG-005 | Android app | High | One Bolt T-Shirt goes into the cart as ten (planted in the demo app; the suite catches it) |
-| BUG-006 | Android app | Medium | Closing the app empties the cart |
+| BUG-005 | Android app | Critical | Opening the second product crashes the app (planted in the demo app) |
+| BUG-006 | Android app | Critical | Opening any product after the sixth crashes the app |
+| BUG-007 | Android app | Medium | The cart badge is wrong after Android's Back button (the cart itself is fine) |
+| BUG-008 | Android app | Medium | Closing the app empties the cart |
 
 Each defect has steps, expected and actual results, and a suggested fix in [FINDINGS.md](FINDINGS.md),
 and a test that is marked as an expected failure. When someone fixes the defect, that test starts
@@ -66,8 +94,16 @@ suite does not claim to test what this environment cannot show.
   samples per request type, "p95" is effectively the slowest sample. The same plan takes `-Jhost`,
   `-Jthreads` and `-Jthroughput` for real load against a store you own.
 - **CI emulator realities:** the Android job enables KVM, turns off "app isn't responding" system
-  dialogs (the launcher on CI emulators stalls and its dialog covered the app), and resets the app
-  before every test.
+  dialogs (the launcher on CI emulators stalls and its dialog covered the app), resets the app
+  before every test, and saves the device log, which is where the crashes behind BUG-005 and
+  BUG-006 showed up.
+- **A gate that could not fail, found and fixed:** the first version of the JMeter check piped its
+  output through `tee`, so a failed check still left the job green. That run's journey p95 (2.6 s)
+  had broken the 2.5 s single-request limit unnoticed. The step now runs with `pipefail`, and the
+  journey, five requests in a row, has its own 5 s limit.
+- **Claims are checked, and one was withdrawn:** a test written for a suspected "Back closes the
+  app" defect passed instead of failing, so that claim was dropped; the real Back-button problem
+  (BUG-007, a stale cart badge) was pinned down with a second test that checks the cart itself.
 
 ## Run it
 

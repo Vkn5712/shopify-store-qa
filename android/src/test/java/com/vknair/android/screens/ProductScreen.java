@@ -41,9 +41,15 @@ public class ProductScreen extends Screen {
         return this;
     }
 
-    public CatalogScreen back() {
-        driver.navigate().back();
+    /** Back to the catalog through the app's menu (Android's Back button closes this app: BUG-007). */
+    public CatalogScreen backToCatalog() {
+        visible(id("menuIV")).click();
+        scrollToText("Catalog").click();
         return new CatalogScreen();
+    }
+
+    public boolean addToCartEnabled() {
+        return scrollToId("cartBt").isEnabled();
     }
 
     public int cartBadge() {

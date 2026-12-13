@@ -95,8 +95,10 @@ test.describe("cart", () => {
     await lineConfirmed(page);
 
     await page.goto("/cart");
-    await expect(page.locator(".cart-line")).toHaveCount(1);
-    const checkout = page.getByRole("link", { name: /Continue to Checkout/ });
+    // The /cart page renders its own cart and still has the (hidden) drawer: use the page's.
+    const cartPage = page.getByRole("region", { name: "Cart page" });
+    await expect(cartPage.locator(".cart-line")).toHaveCount(1);
+    const checkout = cartPage.getByRole("link", { name: /Continue to Checkout/ });
     await expect(checkout).toHaveAttribute("href", /^https:\/\/.+\/checkout/);
   });
 

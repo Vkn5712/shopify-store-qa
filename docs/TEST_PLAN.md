@@ -29,8 +29,8 @@ cart, checkout hand-off, mobile layouts and accessibility.
 | R2 | Variant price or availability not updated when options change | Wrong price charged, oversold stock | Medium | UI variant test, API catalogue rules |
 | R3 | Sold-out items can be bought | Oversold stock, cancellations | Medium | UI sold-out test; API gap noted (FINDINGS GAP-01) |
 | R4 | Checkout unreachable (no or broken checkout URL) | Zero conversion | Low | API https checkout URL, UI checkout link |
-| R5 | Broken on phones (most Shopify traffic) | Lost mobile sales | Medium | Mobile viewports, Android app suite |
-| R6 | Screen-reader and keyboard users blocked | Lost customers, legal exposure | High (found) | axe scans, BUG-001, BUG-002 |
+| R5 | Broken on phones (most Shopify traffic) | Lost mobile sales | Medium (found) | Mobile viewports, Android app suite, BUG-005..007 |
+| R6 | Screen-reader and keyboard users blocked | Lost customers, legal exposure | High (found) | axe scans, BUG-001..004 |
 | R7 | Search misses products or returns junk | Lost discovery | Low | API and UI search tests |
 | R8 | Slow responses at peak (sales, launches) | Abandoned carts | Medium | JMeter baseline; real load test on the merchant's store |
 | R9 | Test environment hides real-store behaviour | False confidence | Medium (found) | Known-gap tests, FINDINGS GAP-01..03 |

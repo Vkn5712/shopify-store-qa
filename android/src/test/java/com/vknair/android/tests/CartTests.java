@@ -29,10 +29,20 @@ public class CartTests extends BaseTest {
     }
 
     @Test
-    public void quantityCannotGoBelowOne() {
+    public void quantityZeroDisablesAddToCart() {
         ProductScreen product = catalog().open(BACKPACK);
         product.decrease();
-        assertThat(product.quantity()).isEqualTo(1);
+        assertThat(product.quantity()).isZero();
+        assertThat(product.addToCartEnabled()).as("Add To Cart at quantity 0").isFalse();
+        product.increase();
+        assertThat(product.addToCartEnabled()).isTrue();
+    }
+
+    /** BUG-005 (a bug the demo app plants on purpose): one Bolt T-Shirt goes into the cart as ten. */
+    @Test(expectedExceptions = AssertionError.class, description = "BUG-005: known defect, see FINDINGS.md")
+    public void addingOneBoltTShirtAddsOne() {
+        catalog().open("Sauce Labs Bolt T-Shirt").addToCart();
+        assertThat(new ProductScreen().cartBadge()).as("cart badge after adding 1").isEqualTo(1);
     }
 
     @Test
@@ -40,7 +50,7 @@ public class CartTests extends BaseTest {
         ProductScreen backpack = catalog().open(BACKPACK);
         BigDecimal backpackPrice = backpack.price();
         backpack.increase().addToCart();
-        ProductScreen light = backpack.back().open(BIKE_LIGHT);
+        ProductScreen light = backpack.backToCatalog().open(BIKE_LIGHT);
         BigDecimal lightPrice = light.price();
         light.addToCart();
 
@@ -63,12 +73,24 @@ public class CartTests extends BaseTest {
         assertThat(new CatalogScreenProbe().badge()).isZero();
     }
 
-    @Test
+    /** BUG-006: the cart lives only in memory, so closing the app empties it. */
+    @Test(expectedExceptions = AssertionError.class, description = "BUG-006: known defect, see FINDINGS.md")
     public void cartSurvivesTheAppBeingClosedAndReopened() {
         catalog().open(BACKPACK).addToCart();
         Driver.get().terminateApp(Driver.APP_ID);
         Driver.get().activateApp(Driver.APP_ID);
-        assertThat(new CatalogScreen().cartBadge()).isEqualTo(1);
+        assertThat(new CatalogScreen().cartBadge()).as("cart badge after reopening").isEqualTo(1);
+    }
+
+    /** BUG-007: Android's Back button on a product page closes the app instead of returning to the catalog. */
+    @Test(expectedExceptions = AssertionError.class, description = "BUG-007: known defect, see FINDINGS.md")
+    public void backFromAProductReturnsToTheCatalog() {
+        catalog().open(BACKPACK);
+        Driver.get().navigate().back();
+        assertThat(Driver.get().queryAppState(Driver.APP_ID))
+                .as("app state after pressing Back on a product page")
+                .isEqualTo(io.appium.java_client.appmanagement.ApplicationState.RUNNING_IN_FOREGROUND);
+        assertThat(new CatalogScreen().visibleTitles()).isNotEmpty();
     }
 
     /** The cart badge, read from whatever screen is showing. */

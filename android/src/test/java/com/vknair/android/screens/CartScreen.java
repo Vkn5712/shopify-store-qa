@@ -14,8 +14,10 @@ public class CartScreen extends Screen {
         }
     }
 
+    // A cart with items shows "My Cart"; an empty one shows "No Items" instead.
     public CartScreen() {
-        visible(id("productTV"));
+        visible(org.openqa.selenium.By.xpath("//*[@resource-id='" + com.vknair.android.support.Driver.APP_ID
+                + ":id/productTV' or @resource-id='" + com.vknair.android.support.Driver.APP_ID + ":id/noItemTitleTV']"));
     }
 
     public boolean isEmpty() {

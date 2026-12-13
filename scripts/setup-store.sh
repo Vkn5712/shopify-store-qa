@@ -12,4 +12,6 @@ fi
 git -C store fetch --quiet --depth 1 origin "$STORE_COMMIT"
 git -C store checkout --quiet "$STORE_COMMIT"
 [[ -f store/.env ]] || cp store/.env.example store/.env
+# The dev server falls back to mock.shop when this is unset; the production preview server does not.
+grep -q '^PUBLIC_STORE_DOMAIN=' store/.env || echo 'PUBLIC_STORE_DOMAIN=mock.shop' >> store/.env
 echo "store/ at $(git -C store rev-parse --short HEAD)"

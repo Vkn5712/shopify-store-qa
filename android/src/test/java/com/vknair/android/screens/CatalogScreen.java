@@ -31,16 +31,22 @@ public class CatalogScreen extends Screen {
      * into view (it arrives from the bottom, with its picture above it on screen) and tap just above it.
      */
     public ProductScreen open(String productName) {
+        tapProduct(productName);
+        ProductScreen product = new ProductScreen();
+        if (!product.title().equals(productName)) {
+            throw new IllegalStateException("opened \"" + product.title() + "\" instead of \"" + productName + "\"");
+        }
+        return product;
+    }
+
+    /** Taps a product's picture without expecting anything in particular to happen. */
+    public void tapProduct(String productName) {
         for (int attempt = 0; attempt < 3; attempt++) {
             org.openqa.selenium.Rectangle title = scrollToText(productName).getRect();
             WebElement picture = pictureAbove(title);
             if (picture != null) {
                 picture.click();
-                ProductScreen product = new ProductScreen();
-                if (!product.title().equals(productName)) {
-                    throw new IllegalStateException("opened \"" + product.title() + "\" instead of \"" + productName + "\"");
-                }
-                return product;
+                return;
             }
             // The picture is above the visible area: scroll up a little and look again.
             driver.executeScript("mobile: scrollGesture", java.util.Map.of(
@@ -48,6 +54,7 @@ public class CatalogScreen extends Screen {
         }
         throw new IllegalStateException("could not find the picture of " + productName);
     }
+
 
     /** The product picture in the same column as this title, directly above it, if it is on screen. */
     private WebElement pictureAbove(org.openqa.selenium.Rectangle title) {
